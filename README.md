@@ -26,7 +26,7 @@ A release folder holds Ensoniq's ROMs (below).
 
 ## The ROMs
 
-The ROMs are Ensoniq's copyrighted firmware and samples. The emulator ships eight files (the app loads six per model: the four wave ROMs and that model's OS pair), which the release folder includes (see [roms/README.txt](roms/README.txt)):
+The ROMs are Ensoniq's copyrighted firmware and samples and are not in this repository: put your own dumps in `roms/` (see [roms/README.txt](roms/README.txt)). The app loads six per model, the four wave ROMs and that model's OS pair:
 
 | File                                           | Size      | What it is                           |
 | ---------------------------------------------- | --------- | ------------------------------------ |

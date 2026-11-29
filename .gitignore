@@ -10,12 +10,12 @@ __pycache__/
 *.pcm
 datasheets/
 docs/reference/mame/
-roms/misc/
-roms/os/*
-!roms/os/ts10_310h.bin
-!roms/os/ts10_310l.bin
-!roms/os/ts12_310h.bin
-!roms/os/ts12_310l.bin
+# Ensoniq's ROMs are copyrighted: never in git. Only the README and MAME's VFD font are kept.
+roms/*
+!roms/README.txt
+!roms/misc/
+roms/misc/*
+!roms/misc/esqvfd_font_vfx.bin
 
 # macOS metadata
 .DS_Store
