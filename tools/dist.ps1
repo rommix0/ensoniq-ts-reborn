@@ -52,6 +52,9 @@ if (-not (Test-Path build-dist\CMakeCache.txt)) {
 # so the build writes it from app\CMakeLists.txt again.
 $rc = 'build-dist\app\TSReborn_artefacts\JuceLibraryCode\TSReborn_resources.rc'
 if (Test-Path -LiteralPath $rc) { Remove-Item -LiteralPath $rc }
+# DECISION A143: a release always has ASIO; the configure stops if the SDK is neither found nor downloaded.
+& cmake -B build-dist -DTSR_ASIO=ON -DTSR_REQUIRE_ASIO=ON
+if ($LASTEXITCODE) { throw 'configure failed: ASIO is required for a release' }
 & cmake --build build-dist --config Release --target TSReborn_Standalone TSReborn_VST3
 if ($LASTEXITCODE) { throw 'build failed' }
 

@@ -23,6 +23,7 @@ struct RomFolderChoice {
 };
 
 // The folder the app starts on (A125): `stored` if it holds the ROMs for `model` (its OS pair and the four waves); else a "roms" folder beside
-// `program`, stored; else, when `program` sits in a VST3 package (its parent's parent is named "Contents"),
-// Contents/Resources/roms, not stored; else `stored` as it is (its problem is reported), not stored.
+// `program`, stored; else, when `program` sits in a package (a VST3, or on the Mac an .app or .component: its
+// parent's parent is named "Contents"), Contents/Resources/roms, not stored, or else a "roms" folder beside the
+// package, stored (A144); else `stored` as it is (its problem is reported), not stored.
 RomFolderChoice findRomFolder(const juce::File& stored, const juce::File& program, ens::ts::Model model);

@@ -112,11 +112,12 @@ SettingsPage::~SettingsPage() { setLookAndFeel(nullptr); }
 
 void SettingsPage::refresh() {
     model_.setSelectedId(proc_.model() == ens::ts::Model::Ts12 ? 2 : 1, juce::dontSendNotification);
-    // DECISION A125: the folder in use; the VST3 package's own ROMs are shown as such, though not stored.
+    // DECISION A125: the folder in use; a package's own ROMs (the VST3's, on the Mac also the .app's or the AU's)
+    // are shown as such, though not stored.
     const auto dir = proc_.romFolder();
     romField_.setText(dir == juce::File()            ? juce::String("No folder chosen")
                       : proc_.romFolderStored() ? dir.getFullPathName()
-                                                : dir.getFullPathName() + " (inside the VST3 package)",
+                                                : dir.getFullPathName() + " (inside the package)",
                       juce::dontSendNotification);
     roms_ = checkRomFolder(dir, proc_.model(), nullptr);
     memField_.setText(proc_.settings().memoryFile(proc_.model()).getFullPathName(), juce::dontSendNotification);

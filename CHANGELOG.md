@@ -4,6 +4,15 @@ What changed in each release of TS Reborn. Issue numbers are on
 [GitHub](https://github.com/rommix0/ensoniq-ts-reborn/issues); the letter-and-number ids (A137, T31) are entries in
 [docs/decisions.md](docs/decisions.md).
 
+## Unreleased
+
+### Added
+
+- **ASIO** in the Windows Standalone, with Steinberg's ASIO SDK (downloaded at the first configure, GPLv3 option).
+  From the masonasons fork. (A143)
+- **Audio Unit on macOS**, for Logic and GarageBand, and a macOS release folder from `tools/dist.sh` with the ROMs
+  inside each bundle. A `roms` folder beside `TS Reborn.app` is found too. From the masonasons fork. (A144)
+
 ## 1.1.0 (2026-11-27)
 
 ### Added
