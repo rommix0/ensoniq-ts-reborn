@@ -47,7 +47,8 @@ Still in the same window, in the `ensoniq-ts-reborn` folder, run:
 powershell -ExecutionPolicy Bypass -File tools\dist.ps1
 ```
 
-- The first run downloads JUCE (about 150 MB) and then compiles. It takes a few minutes (up to about 15 on a
+- The first run downloads JUCE (about 150 MB) and Steinberg's ASIO SDK (a few MB, for ASIO drivers in the
+  Standalone) and then compiles. It takes a few minutes (up to about 15 on a
   slow PC), and prints a lot of text. Warnings in that text are normal.
 - It is finished when the last line reads `dist: C:\src\ensoniq-ts-reborn\dist\TS Reborn-1.1.0`.
 
@@ -56,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File tools\dist.ps1
 Open `C:\src\ensoniq-ts-reborn\dist\TS Reborn-1.1.0` in Explorer.
 
 - **The Standalone app:** double-click `TS Reborn.exe`. On the settings page (the gear on the panel) pick your
-  audio output and your MIDI keyboard.
+  audio output and your MIDI keyboard. ASIO drivers are listed too.
 - **The VST3 plugin:** copy the whole `TS Reborn.vst3` folder into `C:\Program Files\Common Files\VST3`, then
   rescan plugins in your DAW. It carries its own ROMs, so it works from there.
 
@@ -84,6 +85,7 @@ Later builds are faster: JUCE is already downloaded and only changed files are c
 | `running scripts is disabled on this system` | Type the whole command from step 4, including `powershell -ExecutionPolicy Bypass -File`. |
 | `ROM missing: ...` | The `roms` folder is incomplete. Download the code again with `git clone` (step 3). |
 | A build that worked before fails after `git pull` | Delete the `build-dist` folder inside `ensoniq-ts-reborn` and run step 4 again. |
+| `ASIO is required ... the ASIO SDK is not available` | The ASIO SDK download from steinberg.net failed. Check the internet connection and run step 4 again. If the line above it says `SSL peer certificate`, the `cmake` found first is not Visual Studio's (MinGW's, for one, cannot check the certificate): run step 4 in **Developer PowerShell for VS**. |
 | `Filename too long`, or other errors about long paths | Move the folder to a short path such as `C:\src` (step 3), or delete `build-dist` and build again from there. |
 
 ### Why "Open Folder" in Visual Studio is not enough
@@ -115,8 +117,12 @@ Install Xcode's command-line tools (`xcode-select --install` in Terminal) and CM
 git clone https://github.com/rommix0/ensoniq-ts-reborn.git
 cd ensoniq-ts-reborn
 cmake -S . -B build-mac-app -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DENS_BUILD_APP=ON
-cmake --build build-mac-app --target TSReborn_Standalone
+cmake --build build-mac-app --target TSReborn_Standalone TSReborn_VST3 TSReborn_AU
 ```
 
 The app is `build-mac-app/app/TSReborn_artefacts/Release/Standalone/TS Reborn.app`. On its first start, click the gear on the
-panel, then **Choose folder...**, and pick the `roms` folder of the download.
+panel, then **Choose folder...**, and pick the `roms` folder of the download (or put a `roms` folder beside
+`TS Reborn.app`). The plugins are `.../VST3/TS Reborn.vst3` and `.../AU/TS Reborn.component` (for Logic and GarageBand):
+copy them to `~/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/Components`.
+
+`tools/dist.sh` on a Mac builds all three and writes `dist/TS Reborn-1.1.0-macos`, with the ROMs inside each bundle.

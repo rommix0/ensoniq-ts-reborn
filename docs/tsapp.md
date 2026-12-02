@@ -2,7 +2,7 @@
 
 TS Reborn runs the user's TS-10 OS ROM (v3.10) on the emulated machine of Plan 3 (`docs/ts-hardware-interface.md`) and draws the instrument's front panel around it: the 2 x 40 display, the LEDs, every button, the Volume and Data Entry sliders, the two wheels, the two patch buttons and the 61 keys. The firmware drives the display and the LEDs and reads the controls, so every screen is the firmware's own. The app plays from a MIDI keyboard and from the on-screen keys.
 
-It is built in two formats from the same code: a Standalone program (`TS Reborn.exe` on Windows, `TS Reborn.app` on macOS) and a VST3 instrument (`TS Reborn.vst3`). Windows x64 (MSVC), Linux x64 (GCC) and macOS arm64/x64 (Apple clang).
+It is built from the same code as a Standalone program (`TS Reborn.exe` on Windows, `TS Reborn.app` on macOS) and a VST3 instrument (`TS Reborn.vst3`), and on macOS also an Audio Unit (`TS Reborn.component`, A144). Windows x64 (MSVC), Linux x64 (GCC) and macOS arm64/x64 (Apple clang).
 
 The design is `docs/design/2026-11-13-ts-emulator-design.md`, the decisions are `A100` to `A126` in `docs/decisions.md` (`# App`), and the verification report is `docs/verification-plan6.md`.
 
@@ -26,22 +26,24 @@ On macOS (Apple clang; Xcode's command-line tools supply the compiler, Unix Make
 
 ```bash
 cmake -S . -B build-mac-app -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DENS_BUILD_APP=ON
-cmake --build build-mac-app --target TSReborn_Standalone
+cmake --build build-mac-app --target TSReborn_Standalone TSReborn_VST3 TSReborn_AU
 ```
 
 - The first configure fetches JUCE 8.0.16-security (git, about 150 MB) into `build-app/_deps`, so git and a network connection are needed once per build folder. To use a JUCE checkout you already have, add `-DFETCHCONTENT_SOURCE_DIR_JUCE=<path to juce-src>`; nothing is fetched then.
 - A build folder configured with a JUCE checkout that has since been deleted stops at configure ("Manually specified source directory is missing"). Configure it again with `-U FETCHCONTENT_SOURCE_DIR_JUCE` after deleting its `_deps/juce-build`, `_deps/juce-subbuild` and `vst3_helpers` folders (build outputs only); CMake then fetches JUCE itself.
+- **ASIO** (A143, Windows): the Standalone offers ASIO drivers when Steinberg's ASIO SDK is found at `TSR_ASIO_SDK_DIR` (default `C:/programs/asiosdk/ASIOSDK`, the folder with `common/asio.h`); without it the configure downloads ASIO SDK 2.3.4 from Steinberg. `-DTSR_ASIO=OFF` leaves ASIO out; `tools\dist.ps1` requires it. The SDK is used under its GPLv3 option.
 - `ENS_ROM_DIR` (default: the repository's `roms` folder) is used only by the checks in `TSReborn_AppTests`. The app has no compiled-in ROM path.
-- Outputs, Windows: `build-app\app\TSReborn_artefacts\Release\Standalone\TS Reborn.exe` and `...\VST3\TS Reborn.vst3`. Linux: `build-linux-app/app/TSReborn_artefacts/Release/Standalone/TS Reborn` and `.../VST3/TS Reborn.vst3`. macOS: `build-mac-app/app/TSReborn_artefacts/Release/Standalone/TS Reborn.app`. The Mac Standalone's icon is `app/resources/AppIcon.iconset` (A132). The build does not install the VST3. Copy the `TS Reborn.vst3` folder to `C:\Program Files\Common Files\VST3` (Linux: `~/.vst3`).
+- Outputs, Windows: `build-app\app\TSReborn_artefacts\Release\Standalone\TS Reborn.exe` and `...\VST3\TS Reborn.vst3`. Linux: `build-linux-app/app/TSReborn_artefacts/Release/Standalone/TS Reborn` and `.../VST3/TS Reborn.vst3`. macOS: `build-mac-app/app/TSReborn_artefacts/Release/Standalone/TS Reborn.app`, `.../VST3/TS Reborn.vst3` and `.../AU/TS Reborn.component`. The Mac Standalone's icon is `app/resources/AppIcon.iconset` (A132). The build does not install the plugins. Copy the `TS Reborn.vst3` folder to `C:\Program Files\Common Files\VST3` (Linux: `~/.vst3`; macOS: `~/Library/Audio/Plug-Ins/VST3`, and `TS Reborn.component` to `~/Library/Audio/Plug-Ins/Components`).
 - Checks: `build-app\app\TSReborn_AppTests_artefacts\Release\TSReborn_AppTests.exe` (Linux: `build-linux-app/app/TSReborn_AppTests_artefacts/Release/TSReborn_AppTests`). They run without a window. They cover the ROM folder and the memory file, the engine's two buses, the host parameters, the state and the memory rules, the disk drive (open, save, write protect, through temp files), and the editor painted offscreen, and they load the built VST3 through JUCE's VST3 host. Without the ROMs the firmware parts skip.
 
-**The release folder** (Plan 6, A126). `powershell -ExecutionPolicy Bypass -File tools\dist.ps1` (Linux, in WSL: `tools/dist.sh`) builds the Standalone and the VST3 in Release in `build-dist` (`build-dist-linux`), with the C++ runtime linked in, and writes `dist\TS Reborn-1.1.0` (`dist/TS Reborn-1.1.0-linux`):
+**The release folder** (Plan 6, A126). `powershell -ExecutionPolicy Bypass -File tools\dist.ps1` (Linux, in WSL, and macOS: `tools/dist.sh`) builds the Standalone and the VST3 (and on macOS the AU) in Release in `build-dist` (`build-dist-linux`, `build-dist-mac`), with the C++ runtime linked in on Windows and Linux, and writes `dist\TS Reborn-1.1.0` (`dist/TS Reborn-1.1.0-linux`, `dist/TS Reborn-1.1.0-macos`):
 
 - `TS Reborn.exe` (Linux: `TS Reborn`) and `roms\` with the eight files above, so the Standalone starts on either model.
 - `TS Reborn.vst3`, the VST3 package, with the same eight files in `Contents\Resources\roms`. Copy the whole package to `C:\Program Files\Common Files\VST3` (Linux: `~/.vst3`): it finds those ROMs there (A125) without any setup.
 - `README.md` with its picture `panel.png`, `LICENSE`, `CHANGELOG.md`, and this guide as `APP-GUIDE.md`.
+- On macOS (A144) there is no `roms` folder beside the programs: `TS Reborn.app`, `TS Reborn.vst3` and `TS Reborn.component` each hold the eight files in `Contents/Resources/roms`. Copy `TS Reborn.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `TS Reborn.component` to `~/Library/Audio/Plug-Ins/Components`. The bundles are signed ad hoc only, not with a Developer ID, and not notarized, so macOS refuses a copy downloaded from the internet. Remove the quarantine once: `xattr -dr com.apple.quarantine "TS Reborn.app" "TS Reborn.vst3" "TS Reborn.component"`. Logic and GarageBand list the AU after their next scan; `auval -v aumu Tsrb Tsre` checks it.
 
-The scripts check the eight ROMs (presence and size) before building anything, and replace an older folder of the same version. `-RomFolder` / `--rom-folder` takes them from another folder; `-JuceSource` / `--juce-source` uses a JUCE checkout instead of downloading it. The Windows folder needs nothing installed to run. The Linux folder has libstdc++ linked in but uses the system's glibc (2.38 or later, since it is built on Ubuntu 24.04: Ubuntu 24.04, Debian 13, Fedora 39 and newer) and its ALSA, fontconfig, freetype, libpng, zlib, bzip2, brotli and expat libraries, which a desktop system has. The settings page names the ROM folder in use; the VST3's own ROMs show as `... (inside the VST3 package)`.
+The scripts check the eight ROMs (presence and size) before building anything, and replace an older folder of the same version. `-RomFolder` / `--rom-folder` takes them from another folder; `-JuceSource` / `--juce-source` uses a JUCE checkout instead of downloading it. The Windows folder needs nothing installed to run. The Linux folder has libstdc++ linked in but uses the system's glibc (2.38 or later, since it is built on Ubuntu 24.04: Ubuntu 24.04, Debian 13, Fedora 39 and newer) and its ALSA, fontconfig, freetype, libpng, zlib, bzip2, brotli and expat libraries, which a desktop system has. The settings page names the ROM folder in use; a package's own ROMs show as `... (inside the package)`.
 
 **JUCE licence.** JUCE is dual-licensed: AGPLv3, or a commercial JUCE licence. A build of this app links JUCE, so giving the app to anyone else is under the AGPLv3's terms unless you hold a commercial JUCE licence. Building and using it yourself needs neither.
 
@@ -63,7 +65,8 @@ At start the app takes the first of these that holds the model's six files (A125
 
 1. The folder stored in the settings (chosen in Settings, or stored by 2).
 2. A folder named `roms` beside the program. It is stored in the settings, so the other format finds it too.
-3. In the VST3 only: the ROMs inside its own package, `TS Reborn.vst3/Contents/Resources/roms` (the release folder puts them there). They are used but not stored, since the package can be moved or removed.
+3. In a package only (the VST3; on macOS also the `.app` and the AU's `.component`): the ROMs inside it, `Contents/Resources/roms` (the release folder puts them there). They are used but not stored, since the package can be moved or removed.
+4. In a package only: a folder named `roms` beside the package, stored (A144). On macOS this is where to put them beside `TS Reborn.app`, since the program itself is inside the `.app`.
 
 So a stored folder that has been moved or deleted no longer stops the app when a `roms` folder sits beside it. A folder chosen in Settings still wins.
 
@@ -82,8 +85,8 @@ The paths are Windows'. On Linux, `%APPDATA%\TS Reborn` is `~/.config/TS Reborn`
 
 ## Audio and MIDI
 
-- **Standalone.** The settings page has JUCE's device selector: output device, buffer size, MIDI inputs and the MIDI output. The wrapper's own Options menu also stays. The Standalone's default layout has the Aux bus off, so Main and Aux play together on one stereo pair.
-- **VST3.** The host owns the devices. MIDI comes from the host's track, every byte as the MIDI IN jack would receive it, sysex and real-time included (A108). The firmware itself takes Poly-Key and channel pressure from MIDI. A long sysex is held and enters at the MIDI wire's pace (31 250 baud, about 3 KB a second), so a 300 KB sequence dump takes about 100 s; the engine holds up to 512 KB (A101).
+- **Standalone.** The settings page has JUCE's device selector: the audio driver (on Windows: Windows Audio, DirectSound and ASIO, A143, with the ASIO driver's control panel button), output device, buffer size, MIDI inputs and the MIDI output. The wrapper's own Options menu also stays. The Standalone's default layout has the Aux bus off, so Main and Aux play together on one stereo pair.
+- **VST3 and AU.** The host owns the devices. MIDI comes from the host's track, every byte as the MIDI IN jack would receive it, sysex and real-time included (A108). The firmware itself takes Poly-Key and channel pressure from MIDI. A long sysex is held and enters at the MIDI wire's pace (31 250 baud, about 3 KB a second), so a 300 KB sequence dump takes about 100 s; the engine holds up to 512 KB (A101).
 - **Outputs (A109).** Two stereo buses: Main and Aux. If the host turns Aux off, Aux is added into Main. When the host bypasses the plugin the machine keeps running and takes MIDI (so a note-off sent while bypassed is not lost), and the output is silent. The Aux outputs carry a track only when its Effects Bus Routing (Track Effects page) is `-AUX-`; the default routing sends everything to Main.
 - **MIDI out (A133)** from the firmware goes to the host: the VST3's MIDI output and the Standalone's MIDI output device, as whole messages at the start of each block. Editors and librarians get the OS's replies. The OS receives sysex only with `SYS-EX=ON` (MIDI Control, third page); a new memory has it `OFF`.
 - **Sending a .syx file (A136).** **Send SysEx File...** in the disk drive's menu (or a `.syx` dropped on the panel) sends the file into MIDI IN at the wire's pace, one message at a time with 100 ms after each, as a librarian would. Turn on `SYS-EX=ON` first (MIDI Control, third page). A 300 KB factory file takes about 90 s; the menu item shows how far it is and stops it.

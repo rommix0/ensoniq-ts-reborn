@@ -9,7 +9,7 @@ An emulator of the Ensoniq TS-10 and, as a second model since Plan 12 (2026-11-2
 ROMs in `roms/`. Plain C++17 chip cores (68000, ES5506 OTTO from Plan 2, ES5510 ESP, 68681 DUART)
 make up a TS machine (`src/ts`, from Plan 3), a real-time engine drives it, and a JUCE 8 app wraps
 that engine as a Standalone and VST3 named "TS Reborn" (`app/`, from Plan 4) for Windows x64 (MSVC),
-Linux x64 (GCC) and macOS arm64/x64 (Apple clang). The 68000, ESP and DUART cores were copied from KS-32 Reborn at commit
+Linux x64 (GCC) and macOS arm64/x64 (Apple clang, with an AU as well). The 68000, ESP and DUART cores were copied from KS-32 Reborn at commit
 `c17c35c`; the design is `docs/design/2026-11-13-ts-emulator-design.md`.
 
 ## Rules that are not negotiable
@@ -68,16 +68,20 @@ cmake --build build-linux-app --target TSReborn_Standalone TSReborn_VST3 TSRebor
 ```
 
 ```bash
-# App on macOS (Apple clang, arm64 or x64). Unix Makefiles: Ninja is not required.
+# App on macOS (Apple clang, arm64 or x64): Standalone, VST3 and AU (A144). Unix Makefiles: Ninja is not required.
 cmake -S . -B build-mac-app -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DENS_BUILD_APP=ON
-cmake --build build-mac-app --target TSReborn_Standalone
+cmake --build build-mac-app --target TSReborn_Standalone TSReborn_VST3 TSReborn_AU
 ```
+
+On Windows the Standalone has ASIO (A143): the SDK from `TSR_ASIO_SDK_DIR` (default `C:/programs/asiosdk/ASIOSDK`) or
+downloaded from Steinberg at configure; `-DTSR_ASIO=OFF` leaves it out, and `tools\dist.ps1` requires it.
 
 ```powershell
 # Release folder (Plan 6, A126): builds in build-dist and writes "dist\TS Reborn-<version>" with the eight ROMs
 powershell -ExecutionPolicy Bypass -File tools\dist.ps1 [-RomFolder <folder>] [-JuceSource <JUCE checkout>]
 
 # Linux (in WSL): builds in build-dist-linux and writes "dist/TS Reborn-<version>-linux"
+# macOS: builds in build-dist-mac and writes "dist/TS Reborn-<version>-macos" (ROMs inside each bundle, ad hoc signed)
 tools/dist.sh [--rom-folder <folder>] [--juce-source <JUCE checkout>]
 ```
 

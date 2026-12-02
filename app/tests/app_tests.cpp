@@ -1151,8 +1151,8 @@ void romFolderInUse(const juce::File& dir) {
 }
 
 // rom_folder_order (A125): the stored folder if it holds the six ROMs, else "roms" beside the program
-// (stored), else Contents/Resources/roms when the program sits in a VST3 package (not stored), else the
-// stored folder as it is (its problem is shown), not stored.
+// (stored), else Contents/Resources/roms when the program sits in a package (not stored), else "roms" beside
+// the package (stored, A144), else the stored folder as it is (its problem is shown), not stored.
 void romFolderOrder(const juce::File& dir) {
     const auto is = [](const RomFolderChoice& c, const juce::File& want, bool store) {
         return c.dir == want && c.store == store;
@@ -1192,6 +1192,15 @@ void romFolderOrder(const juce::File& dir) {
     CHECK(is(findRomFolder(a, ts12.getChildFile("TS Reborn.exe"), ens::ts::Model::Ts10), a, false));
     CHECK(is(findRomFolder(a, ts12.getChildFile("TS Reborn.exe"), ens::ts::Model::Ts12), ts12.getChildFile("roms"),
              true));
+    // A144: a Mac .app (or .component) with "roms" beside the package, stored; its own ROMs inside win, not stored
+    const auto mac = dir.getChildFile("mac");
+    mac.getChildFile("TS Reborn.app/Contents/MacOS").createDirectory();
+    const auto macProgram = mac.getChildFile("TS Reborn.app/Contents/MacOS/TS Reborn");
+    dummyRoms(mac.getChildFile("roms"));
+    CHECK(is(findRomFolder({}, macProgram, ens::ts::Model::Ts10), mac.getChildFile("roms"), true));
+    dummyRoms(mac.getChildFile("TS Reborn.app/Contents/Resources/roms"));
+    CHECK(is(findRomFolder({}, macProgram, ens::ts::Model::Ts10),
+             mac.getChildFile("TS Reborn.app/Contents/Resources/roms"), false));
 }
 
 // processor_aux_bus_off_mixes_into_main (A109): two processors get the same blocks. After the boot the
