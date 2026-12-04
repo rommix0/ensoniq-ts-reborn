@@ -52,8 +52,8 @@ set(TSR_SOURCES source/Processor.cpp source/PanelEditor.cpp source/AppSettings.c
   source/MemoryFile.cpp source/SettingsPage.cpp source/DiskDrive.cpp source/CdDrive.cpp)
 
 # DECISION A143: ASIO in the Windows Standalone. Steinberg's ASIO SDK, under its GPLv3 option (this project is
-# AGPL-3.0), is not in the repository: TSR_ASIO_SDK_DIR points at a local copy (the folder with common/asio.h); when
-# there is none, the configure downloads ASIO SDK 2.3.4 from Steinberg, pinned by its SHA-256. TSR_REQUIRE_ASIO=ON
+# AGPL-3.0), is not in the repository: TSR_ASIO_SDK_DIR points at a local copy (the folder with common/asio.h), else
+# misc/ASIOSDK in the repository (git-ignored) is used; when neither has it, the configure downloads ASIO SDK 2.3.4 from Steinberg, pinned by its SHA-256. TSR_REQUIRE_ASIO=ON
 # (tools\dist.ps1) stops the configure when ASIO cannot be enabled, so a release never loses it.
 set(TSR_ASIO_DEFS "")
 set(TSR_ASIO_INCLUDE "")
@@ -65,6 +65,8 @@ if(WIN32)
   if(TSR_ASIO)
     if(EXISTS "${TSR_ASIO_SDK_DIR}/common/asio.h")
       set(tsr_asio_dir "${TSR_ASIO_SDK_DIR}")
+    elseif(EXISTS "${CMAKE_SOURCE_DIR}/misc/ASIOSDK/common/asio.h")
+      set(tsr_asio_dir "${CMAKE_SOURCE_DIR}/misc/ASIOSDK")
     else()
       # file(DOWNLOAD) rather than FetchContent: a failed download (no network, or a CMake whose TLS cannot check the
       # certificate, as MinGW's GnuTLS build) leaves ASIO off instead of failing the configure. A wrong hash still

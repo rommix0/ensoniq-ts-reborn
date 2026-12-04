@@ -73,7 +73,7 @@ cmake -S . -B build-mac-app -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DENS
 cmake --build build-mac-app --target TSReborn_Standalone TSReborn_VST3 TSReborn_AU
 ```
 
-On Windows the Standalone has ASIO (A143): the SDK from `TSR_ASIO_SDK_DIR` (default `C:/programs/asiosdk/ASIOSDK`) or
+On Windows the Standalone has ASIO (A143): the SDK from `TSR_ASIO_SDK_DIR` (default `C:/programs/asiosdk/ASIOSDK`), else `misc/ASIOSDK` in the repository (ignored), or
 downloaded from Steinberg at configure; `-DTSR_ASIO=OFF` leaves it out, and `tools\dist.ps1` requires it.
 
 ```powershell
