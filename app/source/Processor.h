@@ -4,6 +4,7 @@
 
 #include <array>
 #include <atomic>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <vector>
@@ -56,6 +57,16 @@ public:
     bool sendSysex(const juce::File& f, juce::String& err);
     float sysexProgress() const;  // 0..1 while a file is sent, -1 when none
     void stopSysex();             // ends the send after the bytes already on their way (an F7 closes a cut message)
+    // DECISION A145: a sysex longer than a MidiBuffer holds (JUCE's MidiBuffer::addEvent refuses more than 65,535 bytes).
+    static constexpr int kMidiBufferMax = 65535;
+    // DECISION A145: the firmware's last such message on MIDI out, which the Standalone sends itself; message thread.
+    // False when none. One that finds the slot still full is dropped, as in a plugin format, where none is taken.
+    bool takeLongMidiOut(std::vector<uint8_t>& out);
+    // DECISION A145: such a message from the Standalone's MIDI input, message thread: into MIDI in whole at the start
+    // of a block, ahead of that block's host messages, in arrival order.
+    void receiveLongMidi(std::vector<uint8_t> bytes);
+    // The engine's MIDI-out callback (A133, A145); public for the checks.
+    static void addMidiOut(void* self, const uint8_t* data, int size);
     // Counts the engines made by restart, so the drive knows its counts belong to a replaced one (A119).
     uint32_t engineGeneration() const { return engineGen_.load(); }
 
@@ -175,7 +186,13 @@ private:
     };
     DcBlock dc_[4];  // Main L R, Aux L R
     float dcR_ = 0;
-    static void addMidiOut(void* self, const uint8_t* data, int size);
+    // DECISION A145: the long message out, allocated once (the engine sends at most kMidiHeld); length 0 is empty.
+    std::vector<uint8_t> longOut_ = std::vector<uint8_t>(ens::app::Engine::kMidiHeld);
+    std::atomic<size_t> longOutLen_{0};
+    // DECISION A145: long messages in cross as the .syx file does (A136): longIn_ to the audio thread, longInDone_ back.
+    std::atomic<std::vector<uint8_t>*> longIn_{nullptr}, longInDone_{nullptr};
+    std::deque<std::vector<uint8_t>> longInWait_;  // message thread: behind longIn_
+    void pumpLongIn();                             // message thread: frees the done one, moves the next one up
     // DECISION A136: the file crosses threads in single-slot atomics, as the disks do (A118): the message thread
     // allocates into sysexIn_, the audio thread feeds it and parks it in sysexDone_, and tick() frees it.
     void feedSysex(int frames);  // audio thread, at a block's start
