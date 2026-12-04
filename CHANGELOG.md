@@ -4,7 +4,7 @@ What changed in each release of TS Reborn. Issue numbers are on
 [GitHub](https://github.com/rommix0/ensoniq-ts-reborn/issues); the letter-and-number ids (A137, T31) are entries in
 [docs/decisions.md](docs/decisions.md).
 
-## Unreleased
+## 1.1.1 (2026-12-03)
 
 ### Added
 
@@ -12,6 +12,11 @@ What changed in each release of TS Reborn. Issue numbers are on
   From the masonasons fork. (A143)
 - **Audio Unit on macOS**, for Logic and GarageBand, and a macOS release folder from `tools/dist.sh` with the ROMs
   inside each bundle. A `roms` folder beside `TS Reborn.app` is found too. From the masonasons fork. (A144)
+
+### Fixed
+
+- **SysEx of 64 KB or more** now leaves and enters the Standalone. A program BankSet (U0, U1, ALL), a full
+  sequencer dump and any other message over 65,535 bytes was dropped without a word, both ways. (A145)
 
 ## 1.1.0 (2026-11-27)
 
