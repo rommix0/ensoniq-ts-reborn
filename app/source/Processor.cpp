@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <utility>
 
 #include "MemoryFile.h"
@@ -197,6 +198,8 @@ TsProcessor::~TsProcessor() {
     delete sysexIn_.exchange(nullptr);  // audio stopped: whatever a slot holds
     delete sysexDone_.exchange(nullptr);
     delete sysex_;
+    delete longIn_.exchange(nullptr);  // A145
+    delete longInDone_.exchange(nullptr);
     // DECISION A116: saved on close only once booted; audio has stopped, so the machine is read directly.
     // DECISION A117: File mode only; a plugin instance's memory is in the project.
     if (mode_ == MemoryMode::File && engine_ && engine_->snapshot().booted)
@@ -544,6 +547,7 @@ void TsProcessor::tick() {
         delete done;
         sysexBusy_.store(false);
     }
+    pumpLongIn();  // A145
     if (!engine_) return;
     drive_.poll();  // A119: a removed disk freed, a save's copy written; A129: floppies captured
     {
@@ -692,8 +696,39 @@ void TsProcessor::feedSysex(int frames) {
 
 // DECISION A133: the firmware's MIDI out goes to the host (the VST3's track, the Standalone's MIDI output) as whole
 // messages at the block's start: the engine drains it once a block (A2), so finer timing is not known.
+// DECISION A145: a message the MidiBuffer cannot hold waits in longOut_ for the Standalone to send it. The wire sends
+// one in 21 s or more, so the 30 Hz taker never finds two; in a plugin format, nothing takes it.
 void TsProcessor::addMidiOut(void* self, const uint8_t* data, int size) {
-    static_cast<TsProcessor*>(self)->midiOut_.addEvent(data, size, 0);
+    auto* p = static_cast<TsProcessor*>(self);
+    if (size <= kMidiBufferMax) {
+        p->midiOut_.addEvent(data, size, 0);
+        return;
+    }
+    const auto n = std::min(static_cast<size_t>(size), p->longOut_.size());
+    if (p->longOutLen_.load(std::memory_order_acquire) != 0) return;  // the last one not taken: dropped
+    std::memcpy(p->longOut_.data(), data, n);
+    p->longOutLen_.store(n, std::memory_order_release);
+}
+
+bool TsProcessor::takeLongMidiOut(std::vector<uint8_t>& out) {
+    const size_t n = longOutLen_.load(std::memory_order_acquire);
+    if (n == 0) return false;
+    out.assign(longOut_.begin(), longOut_.begin() + static_cast<std::ptrdiff_t>(n));
+    longOutLen_.store(0, std::memory_order_release);
+    return true;
+}
+
+void TsProcessor::receiveLongMidi(std::vector<uint8_t> bytes) {
+    longInWait_.push_back(std::move(bytes));
+    pumpLongIn();
+}
+
+void TsProcessor::pumpLongIn() {
+    delete longInDone_.exchange(nullptr);
+    if (!longInWait_.empty() && longIn_.load() == nullptr) {  // only this thread fills it
+        longIn_.store(new std::vector<uint8_t>(std::move(longInWait_.front())));
+        longInWait_.pop_front();
+    }
 }
 
 // DECISION A109: Main stereo; Aux stereo or disabled.
@@ -714,6 +749,13 @@ void TsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
         return;
     }
     feedSysex(buffer.getNumSamples());  // DECISION A136: before the host's bytes of this block, which queue behind it
+    // DECISION A145: a long message from the Standalone's MIDI input, whole: the engine holds it and the wire paces it
+    // (A101), so the host's bytes after it queue behind it. Taken once the last one is freed.
+    if (longInDone_.load() == nullptr)
+        if (auto* m = longIn_.exchange(nullptr)) {
+            engine_->midi(0, m->data(), static_cast<int>(m->size()));
+            longInDone_.store(m);
+        }
     // DECISION A111: parameter values cross as atomic raw values: no lock, no allocation.
     for (size_t i = 0; i < std::size(kAnalogParams); ++i)
         engine_->setAnalog(kAnalogParams[i].analog,

@@ -2991,6 +2991,48 @@ void sysexFile(const juce::File& dir) {
     CHECK(p.sysexProgress() < 0);
 }
 
+// DECISION A145: a sysex longer than a MidiBuffer holds (a program BankSet: 73,928 bytes) still crosses. Out: not in the
+// block's MidiBuffer, which refuses it, but whole in the slot the Standalone sends from, the block's other messages
+// unchanged. In: whole into the machine's MIDI in at the next block.
+void longSysex(const juce::File& dir) {
+    if (!realRoms(dir)) return;
+    TsProcessor p;
+    if (!p.engine()) return;
+    p.prepareToPlay(48000, 480);
+    std::vector<uint8_t> big(73928, 0x11);
+    big.front() = 0xF0;
+    big[1] = 0x7D;  // non-commercial id
+    big.back() = 0xF7;
+    std::vector<uint8_t> taken;
+    CHECK(!p.takeLongMidiOut(taken));
+    const uint8_t note[] = {0x90, 60, 100};
+    TsProcessor::addMidiOut(&p, big.data(), static_cast<int>(big.size()));
+    TsProcessor::addMidiOut(&p, note, 3);
+    juce::AudioBuffer<float> buf(4, 480);
+    juce::MidiBuffer m;
+    buf.clear();
+    p.processBlock(buf, m);
+    bool noteOut = false, longInBuffer = false;
+    for (const auto e : m) {
+        noteOut |= e.numBytes == 3 && e.data[0] == 0x90 && e.data[1] == 60;
+        longInBuffer |= e.numBytes > TsProcessor::kMidiBufferMax;
+    }
+    CHECK(noteOut && !longInBuffer);
+    CHECK(p.takeLongMidiOut(taken) && taken == big);
+    CHECK(!p.takeLongMidiOut(taken));
+
+    run(p, kBoot);  // a RAM load during the boot drops the bytes still on the way, as a power cycle (Engine::loadRam)
+    const size_t before = p.engine()->midiWaiting();
+    p.receiveLongMidi(big);
+    juce::MidiBuffer none;
+    buf.clear();
+    p.processBlock(buf, none);
+    const size_t after = p.engine()->midiWaiting();
+    std::printf("  long sysex in: %zu bytes waiting before, %zu after\n", before, after);
+    CHECK(after >= before + big.size() - 64);  // 10 ms of wire: about 31 bytes read
+    p.tick();  // frees it
+}
+
 int main() {
     juce::ScopedJuceInitialiser_GUI gui;  // the VST3 host and editor need the message manager
     const auto dir =
@@ -3046,6 +3088,7 @@ int main() {
     diskDrive(dir.getChildFile("disk"));
     hfeDrive(dir.getChildFile("hfe"));
     sysexFile(dir.getChildFile("syx"));
+    longSysex(dir.getChildFile("long-syx"));
     cdDrive(dir.getChildFile("cd"));
     cdDriveLoads(dir.getChildFile("cd-loads"));
     cdDriveMissingFile(dir.getChildFile("cd-missing"));
