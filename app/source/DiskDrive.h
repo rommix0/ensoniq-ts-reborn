@@ -25,7 +25,7 @@ public:
 
     // Decodes the file and puts it in the drive; on failure (err) the drive keeps what it had. DECISION A146: an .EFT
     // (a Giebler single file) goes in as a new disk holding it, with no file to save to (Save As asks); several
-    // files, all .EFT, make one disk.
+    // files, all .EFT, make one disk. DECISION T37: so do EPS and ASR instruments (.EFE, .EFA).
     bool open(const juce::File& f, juce::String& err) { return open(juce::Array<juce::File>{f}, err); }
     bool open(const juce::Array<juce::File>& files, juce::String& err);
     // An unformatted disk, "Untitled (blank)" until saved as a file. False when the drive is busy.

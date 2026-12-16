@@ -4,6 +4,15 @@ What changed in each release of TS Reborn. Issue numbers are on
 [GitHub](https://github.com/rommix0/ensoniq-ts-reborn/issues); the letter-and-number ids (A137, T31) are entries in
 [docs/decisions.md](docs/decisions.md).
 
+## Unreleased
+
+### Added
+
+- **EPS and ASR instruments** (`.EFE` and `.EFA` files) in the disk drive: one, or several chosen or dropped together,
+  goes in as a new disk, and loads as a sampled sound (TYPE=SAMPLEDSND). Before, a dropped one went in with no error and
+  the TS showed `*NO-FILES*`. Files the TS cannot load (EPS and ASR songs, banks, sequences and OS files) are refused
+  with the reason, and Save Disk Image As... never writes over an `.EFE` or `.EFA`. (T37, A146)
+
 ## 1.2.0 (2026-12-15)
 
 ### Changed

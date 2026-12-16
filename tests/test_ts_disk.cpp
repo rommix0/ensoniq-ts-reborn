@@ -503,3 +503,103 @@ TEST(eft_files_share_a_disk) {
     cut.pop_back();
     CHECK(!isEft(cut));
 }
+
+namespace {
+
+// An EFE as Giebler's tools write one (T37): the header of "FUNK KIT" (EPS-song, under ENS_DISK_DIR), whose last
+// eight bytes are zero, with the 12-character name, type and size given. The old first block (0x38) is not used.
+std::vector<uint8_t> efe(const char* name, uint8_t type, uint16_t blocks, uint8_t fill = 1) {
+    std::vector<uint8_t> f(512u * (1u + blocks), fill);
+    std::fill_n(f.begin(), 512, uint8_t(0));
+    std::memcpy(f.data(), "\r\nEps File:       ", 18);
+    std::memset(&f[0x12], ' ', 29);
+    std::memcpy(&f[0x12], name, std::strlen(name));
+    std::memcpy(&f[0x1E], "Instr", 5);
+    std::memcpy(&f[0x2F], "\r\n\x1a", 3);
+    f[0x32] = type;
+    f[0x34] = f[0x36] = uint8_t(blocks >> 8);
+    f[0x35] = f[0x37] = uint8_t(blocks);
+    f[0x38] = 0x01;
+    f[0x39] = 0xF7;
+    return f;
+}
+
+std::string label(const Disk& d) { return std::string(d.block(1) + 31, d.block(1) + 38); }
+
+}  // namespace
+
+// T37: one EFE gives an HD disk laid out as an EPS or ASR one (AD-001's blocks 1-23): no sub-directories, 0 at byte 9
+// of the OS block, the instrument in the main directory with all 12 characters of its name, its blocks from 24.
+TEST(efe_file_becomes_an_eps_disk) {
+    DecodedImage out;
+    std::string err;
+    CHECK(decodeImage(efe("ROCKINGUITAR", 3, 400), out, err));
+    CHECK(out.format == ImageFormat::Eft && out.header.empty());
+    if (!out.disk) return;
+    const Disk& d = *out.disk;
+    CHECK(d.density() == Density::High);
+    CHECK(std::memcmp(d.block(1) + 38, "ID", 2) == 0);
+    CHECK_EQ(be(d.block(2), 4), 3200u - 24u - 400u);
+    CHECK(d.block(2)[9] == 0 && std::memcmp(d.block(2) + 28, "OS", 2) == 0);
+    const uint8_t* e = d.block(3);
+    for (int i = 0; i < 26; ++i) CHECK_EQ(e[i], 0);  // entry 0 is empty on their disks
+    e += 26;
+    CHECK(e[0] == 0 && e[1] == 3 && std::memcmp(e + 2, "ROCKINGUITAR", 12) == 0);
+    CHECK_EQ(be(e + 14, 2), 400u);
+    CHECK_EQ(be(e + 16, 2), 400u);
+    CHECK_EQ(be(e + 18, 4), 24u);
+    CHECK_EQ(be(e + 22, 4), 0u);
+    CHECK_EQ(e[26 + 1], 0);  // one file only
+    CHECK(std::memcmp(d.block(4) + 510, "DR", 2) == 0);
+    for (int b = 0; b < 24; ++b) CHECK_EQ(fat(d, b), 1u);
+    for (int b = 24; b < 423; ++b) CHECK_EQ(fat(d, b), uint32_t(b + 1));
+    CHECK_EQ(fat(d, 423), 1u);
+    CHECK_EQ(fat(d, 424), 0u);
+    CHECK(d.block(24)[0] == 1 && d.block(423)[511] == 1 && d.block(424)[0] == 0);
+}
+
+// T37: the 38 entries after the empty one, the last in the directory's second block; a 39th file is refused.
+TEST(efe_files_share_a_disk) {
+    std::vector<std::vector<uint8_t>> files;
+    for (int i = 0; i < 38; ++i) files.push_back(efe("KIT", 3, 2, uint8_t(i + 1)));
+    DecodedImage out;
+    std::string err;
+    CHECK(eftDisk(files, out, err));
+    if (!out.disk) return;
+    const Disk& d = *out.disk;
+    std::vector<uint8_t> dir(d.block(3), d.block(3) + 512);
+    dir.insert(dir.end(), d.block(4), d.block(4) + 512);
+    CHECK(dir[38 * 26 + 1] == 3 && be(&dir[38 * 26 + 18], 4) == 24u + 37u * 2u);
+    CHECK(d.block(24 + 37 * 2)[0] == 38);
+    files.push_back(efe("KIT", 3, 2));
+    CHECK(!eftDisk(files, out, err) && err.find("38") != std::string::npos);
+}
+
+// T37: refused, with the reason: an EPS song, bank, sequence or ASR-10 OS file (the TS lists only instruments), an
+// EPS file together with a TS one, and an instrument larger than an HD disk (the 808 of EFE2WAV's samples).
+TEST(efe_files_the_ts_cannot_load_are_refused) {
+    DecodedImage out;
+    std::string err;
+    for (int type : {1, 4, 5, 6, 7, 9, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1E, 0x20}) {
+        CHECK(!decodeImage(efe("SONG", uint8_t(type), 9), out, err) && err.find("instrument") != std::string::npos);
+        CHECK(out.disk == nullptr);
+    }
+    CHECK(!eftDisk({efe("KIT", 3, 2), efe("SONG", 6, 9)}, out, err) && err.find("file 2") != std::string::npos);
+    CHECK(!eftDisk({efe("KIT", 3, 2), eft("SEQ", 0x29, 0, 3, 900)}, out, err) && err.find(".EFT") != std::string::npos);
+    CHECK(!eftDisk({eft("SEQ", 0x29, 0, 3, 900), efe("KIT", 3, 2)}, out, err) && err.find(".EFT") != std::string::npos);
+    CHECK(decodeImage(efe("FULL", 3, 3176), out, err));
+    CHECK(!decodeImage(efe("808", 3, 5363), out, err) && err.find("3176") != std::string::npos);
+}
+
+// T37: two instruments whose names start alike get disks with different labels, and one file always the same label:
+// the OS asks for a disk by its label and the media record keys on it (A131).
+TEST(efe_disks_have_their_own_labels) {
+    DecodedImage a, b, again, c;
+    std::string err;
+    CHECK(decodeImage(efe("MATRIX BASS", 3, 2), a, err) && decodeImage(efe("MATRIX STR", 3, 2), b, err));
+    CHECK(decodeImage(efe("MATRIX BASS", 3, 2), again, err));
+    CHECK(decodeImage(efe("MATRIX BASS", 3, 2, 7), c, err));  // the same name, other samples
+    if (!a.disk || !b.disk || !again.disk || !c.disk) return;
+    CHECK(label(*a.disk).substr(0, 4) == "MATR" && label(*a.disk) == label(*again.disk));
+    CHECK(label(*a.disk) != label(*b.disk) && label(*a.disk) != label(*c.disk));
+}
