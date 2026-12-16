@@ -157,6 +157,11 @@ TEST(ts_loads_hfe_instrument) {
     loadsAndPlays("/EPS & EPS-16/Factory Sounds/EPS-orchestral/Orchestral/HFE/ORCH1_GKH.hfe");
 }
 
+// DECISION T37: an .efe file, put on a disk of its own (EPS, 480 blocks), the same way.
+TEST(ts_loads_efe_instrument) {
+    loadsAndPlays("/EPS & EPS-16/Demos & Songs/EPS-song/[02][Instr  ] GUITAR      .efe");
+}
+
 // DECISION A124: memory that remembers a loaded sampled sound makes the OS ask AUTO-LOAD ALL SAMPLED-SOUNDS
 // at power-on (Musician's Manual, "About the Auto-Load Feature"). An engine told to answer it (the VST3's)
 // presses the soft button under *NO * once, during the boot; one not told (the Standalone's) leaves the

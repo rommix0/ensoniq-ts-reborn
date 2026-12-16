@@ -1784,6 +1784,21 @@ void diskDrive(const juce::File& dir) {
     CHECK(!d.saveAs(eftOne, err) && err.contains(".eft") && eftOne.getSize() == 1024);
     CHECK(!d.saveAs(dir.getChildFile("NEW.eft"), err) && !dir.getChildFile("NEW.eft").exists());
     CHECK(d.slotText() == "ONE.EFT (new disk)");
+    // DECISION T37: an .EFE or .EFA instrument the same way, and Save As keeps off those names too.
+    const auto efe = eft("KIT.EFE"), efa = eft("KIT.EFA");
+    for (const auto& f : {efe, efa}) {
+        juce::MemoryBlock b;
+        CHECK(f.loadFileAsData(b));
+        b[0x32] = 3;  // an EPS instrument
+        CHECK(f.replaceWithData(b.getData(), b.getSize()));
+        CHECK(d.open(f, err));
+        step();
+        CHECK(d.slotText() == f.getFileName() + " (new disk)" && !d.canSave());
+        CHECK(!d.saveAs(f, err) && err.contains(".efe") && f.getSize() == 1024);
+    }
+    CHECK(!d.saveAs(dir.getChildFile("NEW.efa"), err) && !dir.getChildFile("NEW.efa").exists());
+    CHECK(!d.open(juce::Array<juce::File>{efe, eftOne}, err) && err.contains(".EFT"));
+    CHECK(d.slotText() == "KIT.EFA (new disk)");
     CHECK(d.open(juce::Array<juce::File>{eftOne, eftTwo}, err));
     step();
     CHECK(d.slotText() == "ONE.EFT (new disk)");

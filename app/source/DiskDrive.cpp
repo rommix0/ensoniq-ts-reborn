@@ -19,7 +19,8 @@ constexpr juce::int64 kMaxImageBytes = 16 * 1024 * 1024;
 const char* const kImageFiles = "*.img;*.IMG;*.gkh;*.GKH;*.ede;*.EDE;*.eda;*.EDA;*.edt;*.EDT;*.hfe;*.HFE";
 // DECISION A146: Open also lists Giebler single files, which are never saved to.
 const char* const kOpenFiles =
-    "*.img;*.IMG;*.gkh;*.GKH;*.ede;*.EDE;*.eda;*.EDA;*.edt;*.EDT;*.hfe;*.HFE;*.eft;*.EFT";
+    "*.img;*.IMG;*.gkh;*.GKH;*.ede;*.EDE;*.eda;*.EDA;*.edt;*.EDT;*.hfe;*.HFE;*.eft;*.EFT;"
+    "*.efe;*.EFE;*.efa;*.EFA";
 
 // The file's bytes; empty (for decodeImage to refuse) past kMaxImageBytes. False with err when it cannot be read.
 bool readImage(const juce::File& f, std::vector<uint8_t>& bytes, juce::String& err) {
@@ -215,9 +216,11 @@ bool DiskDrive::saveAs(const juce::File& f, juce::String& err, Done done) {
         err = "The file cannot be written: " + f.getFullPathName();
         return false;
     }
-    // DECISION A146: never over an .eft (a single TS file, not a disk), nor as one: a disk image needs another name.
-    if (f.hasFileExtension("eft")) {
-        err = "A .eft file holds one TS file, not a disk: save the disk as .img, .gkh, .ede/.eda/.edt or .hfe.";
+    // DECISION A146: never over an .eft, .efe or .efa (one file, not a disk), nor as one: a disk image needs another
+    // name.
+    if (f.hasFileExtension("eft;efe;efa")) {
+        err = "A .eft, .efe or .efa file holds one file, not a disk: save the disk as .img, .gkh, .ede/.eda/.edt or "
+              ".hfe.";
         return false;
     }
     const auto format = ens::ts::formatForName(f.getFileName().toStdString());
@@ -426,7 +429,7 @@ void DiskDrive::saveThen(std::function<void()> then) {
 void DiskDrive::chooseOpen() {
     const auto from = file_ != juce::File() ? file_.getParentDirectory()
                                             : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-    chooser_ = std::make_unique<juce::FileChooser>("Open a disk image, or .EFT files", from, kOpenFiles);
+    chooser_ = std::make_unique<juce::FileChooser>("Open a disk image, or .EFT, .EFE or .EFA files", from, kOpenFiles);
     chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles |
                               juce::FileBrowserComponent::canSelectMultipleItems,  // DECISION A146: several .EFT
                           [self = juce::WeakReference<DiskDrive>(this)](const juce::FileChooser& fc) {
