@@ -18,11 +18,13 @@ The checks only a person can do (sound, the panel, the drives, a DAW) were done 
 
 ## The release folder
 
+The [GitHub releases](https://github.com/rommix0/ensoniq-ts-reborn/releases) have Windows and Linux builds only. There is no macOS download: on a Mac, build it yourself ([docs/building.md](docs/building.md)).
+
 `tools\dist.ps1` (Windows) and `tools/dist.sh` (Linux, macOS) build TS Reborn and write `dist/TS Reborn-1.2.0` (Linux: `-linux`, macOS: `-macos`): the program, the `TS Reborn.vst3` package, this README with its panel picture, the license, the changelog, the app guide, and the eight ROMs, beside the program and inside the VST3 package.
 
 On Windows it needs nothing installed: run the program, or copy `TS Reborn.vst3` to `C:\Program Files\Common Files\VST3`, and it finds its ROMs.
 
-The macOS folder has `TS Reborn.app`, `TS Reborn.vst3` and `TS Reborn.component` (the AU), each with the ROMs inside. It is signed ad hoc only, not notarized: after downloading it, remove the quarantine once with `xattr -dr com.apple.quarantine` on the three bundles (see the app guide), then copy `TS Reborn.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `TS Reborn.component` to `~/Library/Audio/Plug-Ins/Components`.
+The macOS folder, which you build yourself with `tools/dist.sh`, has `TS Reborn.app`, `TS Reborn.vst3` and `TS Reborn.component` (the AU), each with the ROMs inside. Copy `TS Reborn.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `TS Reborn.component` to `~/Library/Audio/Plug-Ins/Components`. It is signed ad hoc only, not notarized: if you move it to another Mac and macOS blocks it, see the app guide.
 
 The Linux folder (built on Ubuntu 24.04) needs glibc 2.38 or later (Ubuntu 24.04, Debian 13, Fedora 39 and newer) and the ALSA, fontconfig and freetype libraries a desktop system has; copy `TS Reborn.vst3` to `~/.vst3`.
 
