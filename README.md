@@ -8,7 +8,7 @@ This emulator was created by Anthony C. Bartman (@rommix0) with the assistance o
 
 An emulator of the Ensoniq TS-10 (1993), the Performance/Composition Synthesizer. The TS-12 runs as a second model (a 76-key keyboard with channel pressure, its own OS v3.10). It runs the instrument's own operating system, OS v3.10, from your ROM files on an emulated machine: a 68000-class CPU, the ES5506 OTTO wave chip, the ES5510 ESP effects chip and the 68681 DUART. Every screen, sound and effect comes from the original firmware, unmodified, played from a MIDI keyboard in a Standalone app or a VST3 instrument named "TS Reborn". It follows the method of [KS-32 Reborn](https://github.com/rommix0/ensoniq-ks32-reborn).
 
-**Status:** version 1.2.0 (see [CHANGELOG.md](CHANGELOG.md)). The TS-10 and TS-12 machines run the unmodified OS v3.10 in a Standalone app and a VST3 instrument, "TS Reborn", with the front panel drawn and playable (Windows x64, Linux x64 and macOS, where it is an Audio Unit too; the Windows Standalone plays through ASIO drivers as well; see [docs/tsapp.md](docs/tsapp.md), named `APP-GUIDE.md` in a release folder).
+**Status:** version 1.3.0 (see [CHANGELOG.md](CHANGELOG.md)). The TS-10 and TS-12 machines run the unmodified OS v3.10 in a Standalone app and a VST3 instrument, "TS Reborn", with the front panel drawn and playable (Windows x64, Linux x64 and macOS, where it is an Audio Unit too; the Windows Standalone plays through ASIO drivers as well; see [docs/tsapp.md](docs/tsapp.md), named `APP-GUIDE.md` in a release folder).
 
 The floppy drive works: the OS reads and writes disk images (raw `.img`, `.gkh`, Giebler `.ede`/`.eda`, HxC `.hfe` including 255-cylinder super disks) of its own and of the ASR-10 and EPS families, from the drive on the panel or `tsemu --disk`. The SP-4 SCSI board adds a CD-ROM drive at ID 4 (`.iso` or `.cue` images, read-only, in the app and `tsemu --cd`). VST3 projects can reload sampled sounds without needing to reload from the original disk images. `.syx` files (sound, preset and sequence dumps) can be sent from the disk drive's menu or dropped on the panel. `tsemu` boots the machine headless, renders a MIDI file to WAV and measures its speed.
 
@@ -20,19 +20,19 @@ The checks only a person can do (sound, the panel, the drives, a DAW) were done 
 
 The [GitHub releases](https://github.com/rommix0/ensoniq-ts-reborn/releases) have Windows and Linux builds only. There is no macOS download: on a Mac, build it yourself ([docs/building.md](docs/building.md)).
 
-`tools\dist.ps1` (Windows) and `tools/dist.sh` (Linux, macOS) build TS Reborn and write `dist/TS Reborn-1.2.0` (Linux: `-linux`, macOS: `-macos`): the program, the `TS Reborn.vst3` package, this README with its panel picture, the license, the changelog, the app guide, and the eight ROMs, beside the program and inside the VST3 package.
+`tools\dist.ps1` (Windows) and `tools/dist.sh` (Linux, macOS) build TS Reborn and write `dist/TS Reborn-1.3.0` (Linux: `-linux`, macOS: `-macos`): the program, the `TS Reborn.vst3` package, this README with its panel picture, the license, the changelog and the app guide. It holds no ROMs: you supply your own (below).
 
-On Windows it needs nothing installed: run the program, or copy `TS Reborn.vst3` to `C:\Program Files\Common Files\VST3`, and it finds its ROMs.
+On Windows it needs nothing installed: run the program, or copy `TS Reborn.vst3` to `C:\Program Files\Common Files\VST3`.
 
-The macOS folder, which you build yourself with `tools/dist.sh`, has `TS Reborn.app`, `TS Reborn.vst3` and `TS Reborn.component` (the AU), each with the ROMs inside. Copy `TS Reborn.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `TS Reborn.component` to `~/Library/Audio/Plug-Ins/Components`. It is signed ad hoc only, not notarized: if you move it to another Mac and macOS blocks it, see the app guide.
+**Adding your ROMs:** make a folder named `roms` beside the program with your own files in it, named and laid out as in [the table below](#the-roms), or keep them anywhere and pick the folder with the gear on the panel, **Choose folder...**. The Standalone and the VST3 share the setting, so once is enough.
+
+The macOS folder, which you build yourself with `tools/dist.sh`, has `TS Reborn.app`, `TS Reborn.vst3` and `TS Reborn.component` (the AU). Copy `TS Reborn.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `TS Reborn.component` to `~/Library/Audio/Plug-Ins/Components`. It is signed ad hoc only, not notarized: if you move it to another Mac and macOS blocks it, see the app guide.
 
 The Linux folder (built on Ubuntu 24.04) needs glibc 2.38 or later (Ubuntu 24.04, Debian 13, Fedora 39 and newer) and the ALSA, fontconfig and freetype libraries a desktop system has; copy `TS Reborn.vst3` to `~/.vst3`.
 
-A release folder holds Ensoniq's ROMs (below).
-
 ## The ROMs
 
-The ROMs are Ensoniq's copyrighted firmware and samples and are not in this repository: put your own dumps in `roms/` (see [roms/README.txt](roms/README.txt)). The app loads six per model, the four wave ROMs and that model's OS pair:
+The ROMs are Ensoniq's copyrighted firmware and samples and are not in this repository or in the releases: put your own dumps in `roms/` (see [roms/README.txt](roms/README.txt)). The app loads six per model, the four wave ROMs and that model's OS pair:
 
 | File                                           | Size      | What it is                           |
 | ---------------------------------------------- | --------- | ------------------------------------ |

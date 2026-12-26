@@ -29,13 +29,13 @@ Linux x64 (GCC) and macOS arm64/x64 (Apple clang, with an AU as well). The 68000
   block after the boot.
 - **Ensoniq material.** Ensoniq's ROMs are copyrighted and never go in git (removed from the whole
   history on 2026-11-29, the user's decision). `roms/` holds them locally only; git keeps `roms/README.txt`
-  and `roms/misc/esqvfd_font_vfx.bin` (MAME's VFD font). The only other Ensoniq files in git are the three
-  panel logos in `app/resources/` (the TS-10 and TS-12 logos and the Ensoniq badge, A122, A140).
-  `datasheets/` and `docs/reference/mame/` are ignored on purpose. Release folders get the ROMs from the
-  local `roms/` (or `-RomFolder`); never attach them to a public release.
+  and `roms/misc/esqvfd_font_vfx.bin` (MAME's VFD font). The only other Ensoniq files in git are the TS-10
+  and TS-12 panel logos in `app/resources/` (A122, A140) and the two owner's manuals in `manuals/`. The Ensoniq
+  badge is not used (A149). `datasheets/` and `docs/reference/mame/` are ignored on purpose. Release folders never
+  hold the ROMs (A149).
 - **The panel layout** follows `datasheets/ts10-photo.webp` for arrangement and proportions and the
   TS-10 Musician's Manual page 3 ("Front Panel Controls") for the left section and the labels (the
-  user's rule; design section 10).
+  user's rule; design section 10). The logo and its line are larger than the photo's (A149).
 - **Tests never touch the user's own settings or memory.**
 
 ## Building
@@ -80,16 +80,16 @@ Release builds use link-time optimisation for everything but JUCE and the app's 
 it off, for instance to profile by function.
 
 ```powershell
-# Release folder (Plan 6, A126): builds in build-dist and writes "dist\TS Reborn-<version>" with the eight ROMs
-powershell -ExecutionPolicy Bypass -File tools\dist.ps1 [-RomFolder <folder>] [-JuceSource <JUCE checkout>]
+# Release folder (Plan 6, A126): builds in build-dist and writes "dist\TS Reborn-<version>", without ROMs (A149)
+powershell -ExecutionPolicy Bypass -File tools\dist.ps1 [-JuceSource <JUCE checkout>]
 
 # Linux (in WSL): builds in build-dist-linux and writes "dist/TS Reborn-<version>-linux"
-# macOS: builds in build-dist-mac and writes "dist/TS Reborn-<version>-macos" (ROMs inside each bundle, ad hoc signed)
-tools/dist.sh [--rom-folder <folder>] [--juce-source <JUCE checkout>]
+# macOS: builds in build-dist-mac and writes "dist/TS Reborn-<version>-macos" (ad hoc signed)
+tools/dist.sh [--juce-source <JUCE checkout>]
 ```
 
-`TSR_RELEASE_VST3=<a release folder's TS Reborn.vst3>` makes the app checks also load that package with no ROM
-folder set: it must boot on its own ROMs (A125). The app and its checks never open a
+`TSR_RELEASE_VST3=<a release folder's TS Reborn.vst3>` makes the app checks also load that package: it
+must hold no ROMs (A149) and play with the ROM folder set. The app and its checks never open a
 window; run them headless. Never start `TS Reborn.exe` or a plugin GUI from an agent session.
 
 ## Testing

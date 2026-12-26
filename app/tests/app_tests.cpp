@@ -1434,7 +1434,7 @@ void editor(const juce::File& dir) {
     CHECK(brightPixels(img, ens::app::kDisplayText, 1, 120) > 100);
     CHECK(brightPixels(img, ledArea(1), 0, 200) > 0 && brightPixels(img, ledArea(10), 0, 200) > 0);
     CHECK(brightPixels(img, ledArea(9), 0, 200) == 0);  // Sounds: off
-    // The decals (A122): the TS-10 logo's lavender triangle (blue over green, as the photo) and the badge.
+    // The TS-10 logo (A122): its lavender triangle (blue over green, as the photo).
     const auto pixels = [&img](ens::app::Rect r, auto want) {
         int n = 0;
         for (int y = static_cast<int>(r.y * kEdScale); y < static_cast<int>((r.y + r.h) * kEdScale); ++y)
@@ -1448,9 +1448,8 @@ void editor(const juce::File& dir) {
         std::abort();
     };
     const int triangle = pixels(decal("TS-10"), [](juce::Colour c) { return c.getBlue() > c.getGreen() + 15; });
-    const int badge = pixels(decal("ensoniq"), [](juce::Colour c) { return c.getRed() > 120; });
-    std::printf("  decals: %d triangle pixels, %d badge pixels\n", triangle, badge);
-    CHECK(triangle > 50 && badge > 100);
+    std::printf("  decals: %d triangle pixels\n", triangle);
+    CHECK(triangle > 50);
     // "Show display codes": every cell as two hex digits, a different picture of the same cells.
     pe.toggleHexCodes();
     const int codes = brightPixels(paintEditor(*ed, "panel-codes.png"), ens::app::kDisplayText, 1, 120);
@@ -2848,17 +2847,18 @@ void standaloneRestoresMedia(const juce::File& dir) {
 
 // The built VST3 through JUCE's VST3 host: TSR_SETTINGS_DIR points the plugin at a temp settings file
 // naming the ROM folder, so neither the user's settings nor their memory file is touched. Aux is off,
-// as the Standalone plays it (A109). With `ownRoms` (the release VST3, A125, A126) the settings folder names
-// no ROM folder: the plugin must boot on the ROMs in its own package, and must not store that folder.
-void vst3(const juce::File& dir, const juce::File& bundle, bool ownRoms) {
+// as the Standalone plays it (A109). With `release` (the release folder's VST3, A126) the package must be there and
+// hold no ROMs (A149).
+void vst3(const juce::File& dir, const juce::File& bundle, bool release) {
     if (!bundle.exists()) {
         std::printf("  skip: VST3 not found: %s\n", bundle.getFullPathName().toRawUTF8());
-        CHECK(!ownRoms);  // a release VST3 that was asked for must be there
+        CHECK(!release);  // a release VST3 that was asked for must be there
         return;
     }
-    if (!ownRoms && !haveRoms()) return;
+    if (release) CHECK(bundle.findChildFiles(juce::File::findFiles, true, "*.bin").isEmpty());
+    if (!haveRoms()) return;
     setSettingsDir(dir);  // the plugin DLL reads this process's environment, so it lands here too
-    if (!ownRoms) AppSettings().setRomFolder(juce::File(TSR_ROM_DIR));
+    AppSettings().setRomFolder(juce::File(TSR_ROM_DIR));
 
     juce::VST3PluginFormat format;
     juce::OwnedArray<juce::PluginDescription> types;
@@ -2907,7 +2907,6 @@ void vst3(const juce::File& dir, const juce::File& bundle, bool ownRoms) {
     ed.reset();
     plugin->releaseResources();
     plugin.reset();
-    if (ownRoms) CHECK(AppSettings().romFolder() == juce::File());
 }
 
 }  // namespace
@@ -3199,7 +3198,7 @@ int main() {
     mediaStateTwiceWithoutTick(dir.getChildFile("media-twice"), media);
     mediaStateTrimsOnReopen(dir.getChildFile("media-trim"));
     vst3(dir.getChildFile("vst3"), juce::File(TSR_VST3_PATH), false);
-    // TSR_RELEASE_VST3=<a release folder's TS Reborn.vst3>: that package, on its own ROMs (A125, A126).
+    // TSR_RELEASE_VST3=<a release folder's TS Reborn.vst3>: that package, which must hold no ROMs (A126, A149).
     const auto release = juce::SystemStats::getEnvironmentVariable("TSR_RELEASE_VST3", {});
     if (release.isEmpty())
         std::printf("  skip: TSR_RELEASE_VST3 not set\n");

@@ -1,36 +1,19 @@
 # Builds the TS Reborn Standalone and VST3 (MSVC x64, Release, static C++ runtime) in build-dist and
 # assembles "dist\TS Reborn-<version>": TS Reborn.exe, the TS Reborn.vst3 package, README.md with panel.png,
-# LICENSE, CHANGELOG.md, the display font's OFL-EnsoniqVFD.txt (A141), the app guide, and the eight ROM files, in roms\ beside
-# the exe and again inside the VST3 package (Contents\Resources\roms), so the VST3 finds them wherever it is
-# installed. DECISION A126.
-# The ROMs are Ensoniq's.
+# LICENSE, CHANGELOG.md, the display font's OFL-EnsoniqVFD.txt (A141) and the app guide. DECISION A126.
+# DECISION A149: never the ROMs, which are Ensoniq's: the user supplies them.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\dist.ps1 [-RomFolder <folder>] [-JuceSource <JUCE checkout>]
+#   powershell -ExecutionPolicy Bypass -File tools\dist.ps1 [-JuceSource <JUCE checkout>]
 #
-# -RomFolder defaults to the repository's roms folder. Without -JuceSource the first configure downloads JUCE
+# Without -JuceSource the first configure downloads JUCE
 # (app\CMakeLists.txt) into build-dist\_deps.
-param([string]$RomFolder, [string]$JuceSource)
+param([string]$JuceSource)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-if (-not $RomFolder) { $RomFolder = Join-Path $root 'roms' }
 
 $version = [regex]::Match((Get-Content app\CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
 if (-not $version) { throw 'No VERSION in app\CMakeLists.txt' }
-
-# The eight files (the six RomFolder.cpp loads, plus the TS-12 OS pair), with their sizes: checked before anything is built or written.
-$roms = [ordered]@{
-    'os\ts10_310h.bin' = 262144; 'os\ts10_310l.bin' = 524288
-    'os\ts12_310h.bin' = 262144; 'os\ts12_310l.bin' = 524288
-    'waves\901401_u41.bin' = 2097152; 'waves\901301_u43.bin' = 1048576
-    'waves\901402_u45.bin' = 2097152; 'waves\901302_u46.bin' = 1048576
-}
-foreach ($f in $roms.Keys) {
-    $src = Join-Path $RomFolder $f
-    if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "ROM missing: $f in $RomFolder" }
-    $size = (Get-Item -LiteralPath $src).Length
-    if ($size -ne $roms[$f]) { throw "ROM $f is $size bytes, not $($roms[$f])" }
-}
 
 if (-not (Test-Path build-dist\CMakeCache.txt)) {
     # The newest Visual Studio with the C++ tools, named explicitly: a CMake's own default can be Ninja or an older
@@ -69,11 +52,7 @@ Copy-Item -LiteralPath README.md, panel.png, LICENSE, CHANGELOG.md $out
 Copy-Item -LiteralPath app\resources\fonts\OFL.txt "$out\OFL-EnsoniqVFD.txt"
 Copy-Item -LiteralPath app\resources\fonts\OFL.txt "$out\TS Reborn.vst3\Contents\Resources\OFL-EnsoniqVFD.txt"
 Copy-Item -LiteralPath docs\tsapp.md "$out\APP-GUIDE.md"
-foreach ($dest in "$out\roms", "$out\TS Reborn.vst3\Contents\Resources\roms") {
-    foreach ($f in $roms.Keys) {
-        $dst = Join-Path $dest $f
-        New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $RomFolder $f) $dst
-    }
-}
+# DECISION A149: stop if a ROM got in, for instance through the VST3 package in the build folder.
+$found = Get-ChildItem -LiteralPath $out -Recurse -File -Filter *.bin
+if ($found) { throw "ROM in the release folder: $($found.FullName -join ', ')" }
 Write-Host "dist: $root\$out"

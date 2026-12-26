@@ -1127,6 +1127,7 @@ Plan 4's engine and app (TS Reborn). Where a KS-32 Reborn decision is carried ov
 - Evidence: the service manual cover and the photo; `ens_tests` `panel_layout_decals_are_clear` (no control under the three decals); `app_tests` `editor` (the logo's triangle and the badge are painted).
 - Confidence: High for the shapes, Medium for the colours (one photo, under its lighting).
 - Status: settled 2026-11-15. `// DECISION A122` at the decals in `src/app/panel_layout.cpp` and at the decal colours and drawing in `app/source/PanelEditor.cpp`.
+- Superseded in part 2026-12-25 by A149: no Ensoniq badge, and the logo and its line are larger.
 
 ## A123: Panel label size
 - Options: (a) as Plan 4, each label line drawn in a font as high as the line (Segoe UI's letters then fill about 70 % of it: capitals about 3.5 px at the default size); (b) the same boxes and places, with a larger font and a gap kept between neighbours; (c) larger boxes, moving the labels away from the photo's places.
@@ -1159,6 +1160,7 @@ Plan 4's engine and app (TS Reborn). Where a KS-32 Reborn decision is carried ov
 - Evidence: the runs in `docs/verification-plan6.md`; `app_tests` with `TSR_RELEASE_VST3` set loads the release VST3 with no ROM folder set: it boots and plays on its own ROMs and leaves no ROM folder in the settings (with a package that has no ROMs it plays nothing).
 - Confidence: High.
 - Status: settled, Plan 6. `DECISION A126` in the header comments of `tools/dist.ps1` and `tools/dist.sh`. 2026-11-26 (Plan 12, the user's decision): the TS-12 OS v3.10 pair (`os/ts12_310h.bin` 262 144 bytes, `os/ts12_310l.bin` 524 288) ships too, so eight files: in git, checked by both scripts and copied to both `roms` folders. Plan 11 (2026-11-26, issue #3): `dist.ps1` no longer fixes the generator at `Visual Studio 17 2022`: it asks `vswhere` for the newest Visual Studio with the C++ tools and names its generator, so a later Visual Studio works too (CMake's own default is not used: a MinGW-built CMake defaults to Ninja, which takes no `-A x64`); `docs/building.md` is the step-by-step guide built around the two scripts.
+- Superseded in part 2026-12-25 by A149: the release folder holds no ROMs, and `-RomFolder` / `--rom-folder` are gone.
 
 ## A127: CD image formats in the app
 - Options: (a) `.iso` only; (b) `.iso` and `.cue` with one MODE1/2352 data track (T29's layouts); (c) any cue layout (MODE2, several tracks, pregaps), `.bin` alone, `.nrg`, `.mdf`; for a `.cue` whose FILE is missing, (d) refuse, (e) look for that file name in the `.cue`'s folder, without case.
@@ -1350,3 +1352,10 @@ Plan 4's engine and app (TS Reborn). Where a KS-32 Reborn decision is carried ov
 - Evidence: issue #16 (a user finds the CPU load high). MSVC, `tsemu bench`: x3.84 before, x4.60 with it alone; GCC x4.6 and x6.6. Hashes unchanged on the three toolchains; the app checks pass on Windows and Linux, the built VST3 included.
 - Confidence: High on Windows and Linux; not built on a Mac.
 - Status: `# DECISION A148` in `CMakeLists.txt` and `app/CMakeLists.txt`. User to run: the CPU load in a DAW, and a build on a Mac.
+
+## A149: No Ensoniq badge, no ROMs in a release folder
+- Options: (a) as before: the Ensoniq badge on the panel (A122) and the eight ROMs in every release folder (A126); (b) neither; for the ROMs, (c) an option of the dist scripts to put them in for one's own use.
+- Choice: (b), the user's decision (2026-12-25), to prevent copyright trouble. The badge's decal and `app/resources/ensoniq_logo.svg` are removed. To fill the gap (the user's request, the same day) the model's logo and its line are 1.3 times the size measured on the photo: the logo in {1979, 165, 490, 138} (A122, A140: {2010, 152, 377, 106}), the line in {2034, 307, 429, 27}, with the right edge where the badge's was. This departs from the photo on purpose. `tools/dist.ps1` and `tools/dist.sh` neither read nor copy the ROMs, and stop if a `.bin` file is in the finished folder. No (c): a `roms` folder beside the program does the same. The app still finds ROMs inside a package (A125), so an older VST3 with its ROMs keeps working.
+- Evidence: `ens_tests` `panel_layout_decals_are_clear` (two decals per model); `app_tests` with `TSR_RELEASE_VST3` set (the package holds no `.bin` file and plays with the ROM folder set); the ROM search order is checked by `rom_folder_order`.
+- Confidence: High.
+- Status: 1.3.0. `DECISION A149` in `src/app/panel_layout.cpp`, `tools/dist.ps1` and `tools/dist.sh`.
