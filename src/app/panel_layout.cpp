@@ -43,13 +43,12 @@ void block(std::vector<Control>& t, int x0, int pitch, int cols, const char* con
 std::vector<Control> build(ts::Model m) {
     std::vector<Control> t = {
         // Decor: the disk drive (the drive's control, A119).
-        // DECISION A122: the decals: the TS-10 logo (the service manual's cover logo, kept to its shape), its
-        // line and the Ensoniq badge, at the photo's places.
+        // DECISION A122: the decals: the model's logo (the service manual's cover logo, kept to its shape) and
+        // its line. DECISION A149: 1.3 times the photo's size, filling the place of the Ensoniq badge, left out.
         {K::Decor, -1, {108, 112, 310, 233}, "Disk drive"},
         // DECISION A140: each model's own logo, in the same place.
-        {K::Label, -1, {2010, 152, 377, 106}, m == ts::Model::Ts12 ? "TS-12" : "TS-10", Ink::Decal},
-        {K::Label, -1, {2052, 261, 330, 21}, "Performance/Composition Synthesizer", Ink::Decal},
-        {K::Label, -1, {2307, 330, 162, 30}, "ensoniq", Ink::Decal},
+        {K::Label, -1, {1979, 165, 490, 138}, m == ts::Model::Ts12 ? "TS-12" : "TS-10", Ink::Decal},
+        {K::Label, -1, {2034, 307, 429, 27}, "Performance/Composition Synthesizer", Ink::Decal},
         {K::Button, kSettingsId, {2330, 80, 30, 30}, "Settings"},
         {K::Button, kKeyboardId, {2290, 80, 30, 30}, "Keyboard"},  // DECISION A139: beside the gear
 

@@ -22,22 +22,16 @@ namespace {
 // the Plan 4 Task 6 brief; the rest (keys, wheels, grooves) as KS-32 Reborn's.
 const juce::Colour kPanel{0xff1c1d20}, kButton{0xff2b2c30}, kButtonEdge{0xff45474c}, kText{0xffc9cbcf},
     kVfd{0xff7fe8d6}, kVfdBack{0xff050807}, kLedOn{0xffff4a3d}, kLedOff{0xff4a2522};
-// DECISION A122: the decals' colours, measured on datasheets/ts10-photo.webp: the logo's line and the badge.
-// The logo's own colours are in its SVG.
-const juce::Colour kDecal{0xff97938f}, kBadge{0xffa9a7a7};
+// DECISION A122: the colour of the logo's line, measured on datasheets/ts10-photo.webp. The logo's own colours
+// are in its SVG.
+const juce::Colour kDecal{0xff97938f};
 // DECISION A123: a label's font height over its line's height (two-line button labels, one-line labels),
 // the spacing of a two-line label's lines in lines, and the part of a box's width a line may fill.
 constexpr float kLabelGrow = 1.3f, kHeadGrow = 1.12f, kLineGap = 1.12f, kLabelRoom = 0.8f;
 
-// An SVG from the binary data; one colour for every black fill when `ink` is given (the Ensoniq badge's SVG
-// is black and #231f20).
-std::unique_ptr<juce::Drawable> art(const char* data, int size, juce::Colour ink = {}) {
-    auto d = juce::Drawable::createFromImageData(data, static_cast<size_t>(size));
-    if (d != nullptr && !ink.isTransparent()) {
-        d->replaceColour(juce::Colours::black, ink);
-        d->replaceColour(juce::Colour(0xff231f20), ink);
-    }
-    return d;
+// An SVG from the binary data.
+std::unique_ptr<juce::Drawable> art(const char* data, int size) {
+    return juce::Drawable::createFromImageData(data, static_cast<size_t>(size));
 }
 const juce::Colour kBack{0xff0d0d0e}, kGroove{0xff08080a}, kEdge{0xff2a2b2e}, kButtonShade{0xff1f2023},
     kButtonDown{0xff242528}, kBright{0xffe6e7ea}, kDim{0xffa7aab0}, kFocus{0xff9fd4c7}, kTrackEdge{0xff2c2e32},
@@ -728,24 +722,17 @@ private:
         {
             const auto r = rect(c->r);
             if (c->ink == Ink::Decal) {
-                // DECISION A122: the logo and the Ensoniq badge are drawn from their SVGs, kept to their
-                // shapes; the line under the logo is text, tall and narrow, stretched or squeezed to the
-                // photo's width. DECISION A140: the model's own logo, by the decal's label.
-                juce::Drawable* art = std::strcmp(c->label, "TS-10") == 0     ? ts10_.get()
-                                      : std::strcmp(c->label, "TS-12") == 0   ? ts12_.get()
-                                      : std::strcmp(c->label, "ensoniq") == 0 ? ensoniq_.get()
-                                                                              : nullptr;
+                // DECISION A122: the logo is drawn from its SVG, kept to its shape; the line under it is text,
+                // tall and narrow, stretched or squeezed to the photo's width. DECISION A140: the model's own
+                // logo, by the decal's label.
+                juce::Drawable* art = std::strcmp(c->label, "TS-10") == 0   ? ts10_.get()
+                                      : std::strcmp(c->label, "TS-12") == 0 ? ts12_.get()
+                                                                            : nullptr;
                 // DECISION A140: a logo is fitted by its viewBox (the SVG's content area), not its ink, so the
-                // letters the two logos share are drawn at one scale on both models; the badge by its ink, as
-                // its rect was measured.
-                auto* svg = art == ensoniq_.get() ? nullptr : dynamic_cast<juce::DrawableComposite*>(art);
-                if (svg != nullptr) {
+                // letters the two logos share are drawn at one scale on both models.
+                if (auto* svg = dynamic_cast<juce::DrawableComposite*>(art)) {
                     svg->draw(g, 1.0f, juce::RectanglePlacement(juce::RectanglePlacement::centred)
                                             .getTransformToFit(svg->getContentArea(), r.toFloat()));
-                    return;
-                }
-                if (art != nullptr) {
-                    art->drawWithin(g, r.toFloat(), juce::RectanglePlacement::centred, 1.0f);
                     return;
                 }
                 auto font = labelFont(c->r.h * 1.3f, false).withExtraKerningFactor(0.08f);
@@ -804,7 +791,6 @@ private:
     DrivePart* drive_ = nullptr;
     std::unique_ptr<juce::Drawable> ts10_ = art(TsArt::ts10_logo_svg, TsArt::ts10_logo_svgSize);
     std::unique_ptr<juce::Drawable> ts12_ = art(TsArt::ts12_logo_svg, TsArt::ts12_logo_svgSize);
-    std::unique_ptr<juce::Drawable> ensoniq_ = art(TsArt::ensoniq_logo_svg, TsArt::ensoniq_logo_svgSize, kBadge);
     std::vector<const Control*> painted_;  // labels: the top's drawn by the board, the strip's by its layer
     juce::Component clip_;  // A139: the strip's window, kTopH down; layer_ moves up inside it
     Layer layer_{*this};

@@ -145,7 +145,8 @@ TEST(panel_layout_fits_and_does_not_overlap) {
     }
 }
 
-// The decals (A122) sit on bare panel: no control under the logo, its line or the badge, on both models (A140).
+// The decals (A122) sit on bare panel: no control under the logo or its line, on both models (A140);
+// no Ensoniq badge (A149).
 TEST(panel_layout_decals_are_clear) {
     for (auto m : {ens::ts::Model::Ts10, ens::ts::Model::Ts12}) {
         int decals = 0;
@@ -158,7 +159,7 @@ TEST(panel_layout_decals_are_clear) {
                     CHECK(false);
                 }
         }
-        CHECK_EQ(decals, 3);
+        CHECK_EQ(decals, 2);
     }
 }
 
@@ -169,7 +170,7 @@ TEST(panel_layout_logo_follows_model) {
         for (const Control& c : panelLayout(m))
             if (c.ink == Ink::Decal && std::strcmp(c.label, name) == 0) {
                 ++logos;
-                CHECK(c.r.x == 2010 && c.r.y == 152 && c.r.w == 377 && c.r.h == 106);
+                CHECK(c.r.x == 1979 && c.r.y == 165 && c.r.w == 490 && c.r.h == 138);
             }
         CHECK_EQ(logos, 1);
     }

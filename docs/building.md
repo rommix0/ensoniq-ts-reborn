@@ -1,11 +1,12 @@
 # Building TS Reborn, step by step
 
 This guide starts from nothing and ends with `TS Reborn.exe` and the `TS Reborn.vst3` plugin in a folder you can
-use. No programming is needed: you install two free tools, download the code, add your ROM files, and run one
-command. Windows is first; Linux and macOS are at the end.
+use. No programming is needed: you install two free tools, download the code, run one command, and add
+your ROM files. Windows is first; Linux and macOS are at the end.
 
 **You need your own ROM files.** They are Ensoniq's copyrighted firmware and samples, so they are not part of the
-download. The build needs all eight files listed in [the README](../README.md#the-roms).
+download or of what the build makes. They are listed in [the README](../README.md#the-roms); the build itself does not
+need them.
 
 ## Windows
 
@@ -41,9 +42,6 @@ are made with.
 
    A short path like `C:\src` is the safest choice: some file paths in the build are long, and Windows limits
    how long a path can be.
-3. Copy your eight ROM files into the `roms` folder inside `ensoniq-ts-reborn`: the four `ts10_310` and `ts12_310`
-   files into `roms\os`, and the four `9014...` and `9013...` files into `roms\waves`. Create those two folders, and
-   use the exact file names in [the README's table](../README.md#the-roms).
 
 ### 4. Build
 
@@ -56,18 +54,24 @@ powershell -ExecutionPolicy Bypass -File tools\dist.ps1
 - The first run downloads JUCE (about 150 MB) and Steinberg's ASIO SDK (a few MB, for ASIO drivers in the
   Standalone) and then compiles. It takes a few minutes (up to about 15 on a
   slow PC), and prints a lot of text. Warnings in that text are normal.
-- It is finished when the last line reads `dist: C:\src\ensoniq-ts-reborn\dist\TS Reborn-1.2.0`.
+- It is finished when the last line reads `dist: C:\src\ensoniq-ts-reborn\dist\TS Reborn-1.3.0`.
 
-### 5. Run it
+### 5. Add your ROMs and run it
 
-Open `C:\src\ensoniq-ts-reborn\dist\TS Reborn-1.2.0` in Explorer.
+Open `C:\src\ensoniq-ts-reborn\dist\TS Reborn-1.3.0` in Explorer. Make a folder named `roms` in it, beside
+`TS Reborn.exe`, and in that the folders `os` and `waves`. Copy your four `ts10_310` and `ts12_310` files into `roms\os`,
+and the four `9014...` and `9013...` files into `roms\waves`, with the exact file names in
+[the README's table](../README.md#the-roms). (Or keep them in a folder of your own and pick it on the settings page,
+**Choose folder...**. Building again replaces a release folder of the same version, a `roms` folder in it included.)
 
 - **The Standalone app:** double-click `TS Reborn.exe`. On the settings page (the gear on the panel) pick your
   audio output and your MIDI keyboard. ASIO drivers are listed too.
 - **The VST3 plugin:** copy the whole `TS Reborn.vst3` folder into `C:\Program Files\Common Files\VST3`, then
-  rescan plugins in your DAW. It carries its own ROMs, so it works from there.
+  rescan plugins in your DAW. It uses the ROM folder the Standalone found, so start that once first, or choose the
+  folder on the plugin's own settings page.
 
-The whole `TS Reborn-1.2.0` folder can be moved anywhere. The program finds the ROMs in its `roms` folder.
+The whole `TS Reborn-1.3.0` folder can be moved anywhere. The program finds the ROMs in its `roms` folder; start it once
+after a move, so the plugin finds them again too.
 
 ### Getting a newer version later
 
@@ -89,7 +93,7 @@ Later builds are faster: JUCE is already downloaded and only changed files are c
 | `No Visual Studio with C++ found` | The C++ workload is missing. Add **Desktop development with C++** (step 1). |
 | `git` is not recognized, or the configure stops with an error naming git | Install Git (step 2), then close and reopen Developer PowerShell. |
 | `running scripts is disabled on this system` | Type the whole command from step 4, including `powershell -ExecutionPolicy Bypass -File`. |
-| `ROM missing: ...` | The named file is not in the `roms` folder. Add your own copy, with that exact name and folder (step 3). |
+| `No ROM folder` or `ROM MISSING: ...` on the panel's display | The ROMs, or the named file, are not in the `roms` folder. Add your own copy, with that exact name and folder (step 5). |
 | A build that worked before fails after `git pull` | Delete the `build-dist` folder inside `ensoniq-ts-reborn` and run step 4 again. |
 | `ASIO is required ... the ASIO SDK is not available` | The ASIO SDK download from steinberg.net failed. Check the internet connection and run step 4 again. If the line above it says `SSL peer certificate`, the `cmake` found first is not Visual Studio's (MinGW's, for one, cannot check the certificate): run step 4 in **Developer PowerShell for VS**. |
 | `Filename too long`, or other errors about long paths | Move the folder to a short path such as `C:\src` (step 3), or delete `build-dist` and build again from there. |
@@ -109,16 +113,11 @@ sudo apt install build-essential cmake ninja-build git pkg-config libasound2-dev
   libxrender-dev libgl1-mesa-dev
 git clone https://github.com/rommix0/ensoniq-ts-reborn.git
 cd ensoniq-ts-reborn
-mkdir -p roms/os roms/waves
-```
-
-Copy your eight ROM files into `roms/os` and `roms/waves` ([names and folders](../README.md#the-roms)), then build:
-
-```bash
 tools/dist.sh
 ```
 
-The result is `dist/TS Reborn-1.2.0-linux`. Run `TS Reborn` there, or copy `TS Reborn.vst3` to `~/.vst3`.
+The result is `dist/TS Reborn-1.3.0-linux`. Put your ROM files in `roms/os` and `roms/waves` beside `TS Reborn`
+([names and folders](../README.md#the-roms)). Run `TS Reborn` there, or copy `TS Reborn.vst3` to `~/.vst3`.
 
 ## macOS
 
@@ -137,5 +136,5 @@ panel, then **Choose folder...**, and pick the folder with your own ROM files, i
 ([names and folders](../README.md#the-roms)), or put it beside `TS Reborn.app`, named `roms`. The plugins are `.../VST3/TS Reborn.vst3` and `.../AU/TS Reborn.component` (for Logic and GarageBand):
 copy them to `~/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/Components`.
 
-`tools/dist.sh` on a Mac builds all three and writes `dist/TS Reborn-1.2.0-macos`, with the ROMs inside each bundle. It needs
-your eight ROM files in the repository's `roms/os` and `roms/waves` first.
+`tools/dist.sh` on a Mac builds all three and writes `dist/TS Reborn-1.3.0-macos`, without
+ROMs: add them the same way.

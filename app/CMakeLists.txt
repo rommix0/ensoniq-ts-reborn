@@ -25,7 +25,7 @@ endif()
 # owners.
 juce_add_plugin(TSReborn
   PRODUCT_NAME "TS Reborn"
-  VERSION 1.2.0
+  VERSION 1.3.0
   BUNDLE_ID com.tsreborn.tsreborn
   COMPANY_NAME "Anthony C. Bartman"
   COMPANY_COPYRIGHT "Copyright (C) 2026 Anthony C. Bartman. Licensed under AGPL-3.0. Ensoniq, TS-10, TS-12 and the Ensoniq ROMs belong to their owners."
@@ -47,10 +47,10 @@ if(APPLE)
     COMMAND_ERROR_IS_FATAL ANY)
 endif()
 
-# The panel's logos (A122, A140): TsArt::ts10_logo_svg, TsArt::ts12_logo_svg, TsArt::ensoniq_logo_svg; the
+# The panel's logos (A122, A140): TsArt::ts10_logo_svg, TsArt::ts12_logo_svg; the
 # display's font (A141): TsArt::EnsoniqVFD_otf (SIL OFL 1.1, resources/fonts/OFL.txt).
 juce_add_binary_data(TSReborn_Art HEADER_NAME TsArt.h NAMESPACE TsArt
-  SOURCES resources/ts10_logo.svg resources/ts12_logo.svg resources/ensoniq_logo.svg resources/fonts/EnsoniqVFD.otf)
+  SOURCES resources/ts10_logo.svg resources/ts12_logo.svg resources/fonts/EnsoniqVFD.otf)
 
 set(TSR_SOURCES source/Processor.cpp source/PanelEditor.cpp source/AppSettings.cpp source/RomFolder.cpp
   source/MemoryFile.cpp source/SettingsPage.cpp source/DiskDrive.cpp source/CdDrive.cpp)
@@ -129,7 +129,7 @@ target_link_libraries(TSReborn
 # processor's memory-file guards (dummy files only), its two buses, the panel editor painted offscreen and
 # the built VST3 loaded through JUCE's VST3 host (the last three need the ROMs, but for the editor's no-ROM
 # case). The processor is compiled in as a plain class (no wrapper).
-juce_add_console_app(TSReborn_AppTests PRODUCT_NAME "TSReborn_AppTests" VERSION 1.2.0)
+juce_add_console_app(TSReborn_AppTests PRODUCT_NAME "TSReborn_AppTests" VERSION 1.3.0)
 target_sources(TSReborn_AppTests PRIVATE tests/app_tests.cpp ${TSR_SOURCES})
 target_compile_definitions(TSReborn_AppTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1
   JucePlugin_Name="TS Reborn" JucePlugin_Build_Standalone=0

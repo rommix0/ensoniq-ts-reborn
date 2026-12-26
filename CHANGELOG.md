@@ -4,7 +4,7 @@ What changed in each release of TS Reborn. Issue numbers are on
 [GitHub](https://github.com/rommix0/ensoniq-ts-reborn/issues); the letter-and-number ids (A137, T31) are entries in
 [docs/decisions.md](docs/decisions.md).
 
-## Unreleased
+## 1.3.0 (2026-12-25)
 
 ### Added
 
@@ -12,6 +12,17 @@ What changed in each release of TS Reborn. Issue numbers are on
   goes in as a new disk, and loads as a sampled sound (TYPE=SAMPLEDSND). Before, a dropped one went in with no error and
   the TS showed `*NO-FILES*`. Files the TS cannot load (EPS and ASR songs, banks, sequences and OS files) are refused
   with the reason, and Save Disk Image As... never writes over an `.EFE` or `.EFA`. (T37, A146)
+
+### Changed
+
+- **The release folders no longer hold the ROMs**, which are Ensoniq's: put your own in a `roms` folder beside the
+  program, or choose their folder in Settings. If you update by replacing an older VST3, the ROMs that were inside it
+  go with it, so keep a copy of them first. (A126, A149)
+- **The TS-10 and TS-12 logos on the panel are larger**, filling the space the Ensoniq badge left. (A149)
+
+### Removed
+
+- The Ensoniq badge on the panel. (A149)
 
 ## 1.2.0 (2026-12-15)
 
